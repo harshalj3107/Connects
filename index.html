@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ConnectSpace | Visual Collaboration Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">C</div>
+        <div>
+          <h1>ConnectSpace</h1>
+          <span>Visual collaboration</span>
+        </div>
+      </div>
+
+      <button class="workspace-switch">
+        <span class="workspace-icon">✦</span>
+        <span>
+          <strong>My Workspace</strong>
+          <small>Personal space</small>
+        </span>
+        <span class="chevron">⌄</span>
+      </button>
+
+      <div class="nav-label">MENU</div>
+      <nav class="navigation">
+        <button class="nav-item active" data-view="dashboard">
+          <span>▦</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="canvas">
+          <span>▧</span> My canvases
+        </button>
+        <button class="nav-item" data-view="assets">
+          <span>▤</span> Asset library
+        </button>
+        <button class="nav-item" data-view="shared">
+          <span>♧</span> Shared with me
+        </button>
+        <button class="nav-item" data-view="recent">
+          <span>◷</span> Recent activity
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="nav-label">WORKSPACE</div>
+        <button class="nav-item" id="inviteBtn">
+          <span>＋</span> Invite members
+        </button>
+        <button class="nav-item" id="settingsBtn">
+          <span>⚙</span> Settings
+        </button>
+
+        <div class="profile">
+          <div class="avatar">Y</div>
+          <div class="profile-info">
+            <strong>Your Profile</strong>
+            <small>Workspace owner</small>
+          </div>
+          <span class="profile-menu">•••</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+        <div class="breadcrumb">
+          <span>My Workspace</span>
+          <span>/</span>
+          <strong id="breadcrumbTitle">Dashboard</strong>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="search-box">
+            <span>⌕</span>
+            <input id="globalSearch" type="search"
+              placeholder="Search your content...">
+            <kbd>Ctrl K</kbd>
+          </div>
+          <button class="icon-button" id="notificationBtn"
+            title="Notifications">♧</button>
+          <button class="create-button" id="createWorkspaceBtn">
+            + New workspace
+          </button>
+        </div>
+      </header>
+
+      <section id="dashboardView" class="page-view">
+        <div class="welcome-section">
+          <div>
+            <p class="eyebrow">YOUR CREATIVE SPACE</p>
+            <h2>Bring your ideas together<span>.</span></h2>
+            <p class="subheading">
+              Collect, organize and connect everything in one visual workspace.
+            </p>
+          </div>
+          <button class="primary-button" id="newCanvasBtn">
+            + Create a canvas
+          </button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon purple">▧</div>
+            <div><span>Workspaces</span><strong id="workspaceCount">3</strong></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon blue">▦</div>
+            <div><span>Canvases</span><strong id="canvasCount">4</strong></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">▤</div>
+            <div><span>Saved assets</span><strong id="assetCount">0</strong></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange">♧</div>
+            <div><span>Team members</span><strong>1</strong></div>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h3>Your workspaces</h3>
+            <p>Projects and ideas organized in one place</p>
+          </div>
+          <button class="text-button" id="viewAllBtn">View all →</button>
+        </div>
+
+        <div class="workspace-grid" id="workspaceGrid">
+          <article class="workspace-card" data-workspace="Product Design">
+            <div class="workspace-cover cover-purple">
+              <span class="cover-shape shape-one"></span>
+              <span class="cover-shape shape-two"></span>
+              <span class="cover-title">DESIGN<br>THINKING</span>
+            </div>
+            <div class="workspace-card-content">
+              <div class="card-title-row">
+                <h4>Product Design</h4>
+                <button class="dots-button">•••</button>
+              </div>
+              <p>Ideas, moodboards and product references</p>
+              <div class="card-footer">
+                <span>▦ 2 canvases</span><span>Personal</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="workspace-card" data-workspace="Research Hub">
+            <div class="workspace-cover cover-blue">
+              <span class="cover-circle"></span>
+              <span class="cover-line"></span>
+              <span class="cover-title">RESEARCH<br>HUB</span>
+            </div>
+            <div class="workspace-card-content">
+              <div class="card-title-row">
+                <h4>Research Hub</h4>
+                <button class="dots-button">•••</button>
+              </div>
+              <p>Collect articles and useful resources</p>
+              <div class="card-footer">
+                <span>▦ 1 canvas</span><span>Personal</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="workspace-card" data-workspace="Project Alpha">
+            <div class="workspace-cover cover-green">
+              <span class="green-card">IDEA 01</span>
+              <span class="green-card second">BUILD 02</span>
+              <span class="cover-title">PROJECT<br>ALPHA</span>
+            </div>
+            <div class="workspace-card-content">
+              <div class="card-title-row">
+                <h4>Project Alpha</h4>
+                <button class="dots-button">•••</button>
+              </div>
+              <p>Planning and development workspace</p>
+              <div class="card-footer">
+                <span>▦ 1 canvas</span><span>Personal</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="section-heading recent-heading">
+          <div>
+            <h3>Quick start</h3>
+            <p>Start collecting your ideas</p>
+          </div>
+        </div>
+
+        <div class="quick-grid">
+          <button class="quick-card" id="quickNote">
+            <span class="quick-icon yellow">▧</span>
+            <strong>New sticky note</strong>
+            <small>Capture a quick idea</small>
+          </button>
+          <button class="quick-card" id="quickImage">
+            <span class="quick-icon pink">▣</span>
+            <strong>Upload an image</strong>
+            <small>Add visual inspiration</small>
+          </button>
+          <button class="quick-card" id="quickLink">
+            <span class="quick-icon blue">↗</span>
+            <strong>Save a web link</strong>
+            <small>Collect useful websites</small>
+          </button>
+        </div>
+      </section>
+
+      <section id="canvasView" class="page-view hidden">
+        <div class="canvas-heading">
+          <div>
+            <button class="back-button" id="backDashboard">← Dashboard</button>
+            <h2 id="canvasTitle">Product Design Canvas</h2>
+            <p>Your ideas, references and inspiration in one place</p>
+          </div>
+          <div class="canvas-heading-actions">
+            <span class="save-status" id="saveStatus">● Saved locally</span>
+            <button class="secondary-button" id="exportBtn">Export board</button>
+            <button class="primary-button" id="shareBoardBtn">Share</button>
+          </div>
+        </div>
+
+        <div class="canvas-toolbar">
+          <button class="toolbar-button selected" title="Select">↖</button>
+          <button class="toolbar-button" id="toolbarNote" title="Sticky note">▧</button>
+          <button class="toolbar-button" id="toolbarText" title="Text">T</button>
+          <button class="toolbar-button" id="toolbarImage" title="Image">▣</button>
+          <button class="toolbar-button" id="toolbarLink" title="Link">↗</button>
+          <span class="toolbar-divider"></span>
+          <button class="toolbar-button" id="zoomOut" title="Zoom out">−</button>
+          <span id="zoomLevel">100%</span>
+          <button class="toolbar-button" id="zoomIn" title="Zoom in">+</button>
+          <button class="toolbar-button" id="resetZoom" title="Reset zoom">⤢</button>
+          <span class="toolbar-divider"></span>
+          <button class="toolbar-button" id="deleteSelected" title="Delete selected">⌫</button>
+        </div>
+
+        <div class="canvas-viewport" id="canvasViewport">
+          <div class="canvas-stage" id="canvasStage">
+            <div class="canvas-grid"></div>
+            <div id="canvasObjects"></div>
+          </div>
+        </div>
+
+        <div class="canvas-footer">
+          <span>Drag objects to organize your ideas</span>
+          <span id="objectCount">0 objects</span>
+        </div>
+      </section>
+
+      <section id="assetsView" class="page-view hidden">
+        <div class="welcome-section">
+          <div>
+            <p class="eyebrow">YOUR CONTENT LIBRARY</p>
+            <h2>Asset library<span>.</span></h2>
+            <p class="subheading">Your saved images, notes and web references.</p>
+          </div>
+          <button class="primary-button" id="assetUploadBtn">+ Upload image</button>
+        </div>
+        <div id="assetGrid" class="asset-grid">
+          <div class="empty-state">
+            <span>▤</span>
+            <h3>Your library is ready</h3>
+            <p>Add images, notes and links to your canvas to collect them here.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="sharedView" class="page-view hidden">
+        <div class="welcome-section">
+          <div>
+            <p class="eyebrow">COLLABORATION</p>
+            <h2>Shared with me<span>.</span></h2>
+            <p class="subheading">Boards shared with your account will appear here.</p>
+          </div>
+        </div>
+        <div class="empty-state">
+          <span>♧</span>
+          <h3>No shared workspaces yet</h3>
+          <p>Real team invitations will be enabled when we build the backend.</p>
+        </div>
+      </section>
+
+      <section id="recentView" class="page-view hidden">
+        <div class="welcome-section">
+          <div>
+            <p class="eyebrow">YOUR ACTIVITY</p>
+            <h2>Recent activity<span>.</span></h2>
+            <p class="subheading">Your recent local workspace activity.</p>
+          </div>
+        </div>
+        <div id="activityList" class="activity-list">
+          <p class="empty-copy">Your recent actions will appear here.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <input type="file" id="imageInput" accept="image/*" hidden>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal">
+      <button class="modal-close" id="modalClose">×</button>
+      <p class="eyebrow">CREATE SOMETHING NEW</p>
+      <h2 id="modalTitle">Create workspace</h2>
+      <form id="createForm">
+        <label for="newName">Name</label>
+        <input id="newName" required maxlength="50"
+          placeholder="Enter a name">
+        <label for="newDescription">Description</label>
+        <input id="newDescription" maxlength="120"
+          placeholder="What is this project about?">
+        <button type="submit" class="primary-button modal-submit">Create</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Connects the JavaScript file to this HTML page -->
+  <script src="script.js"></script>
+</body>
+</html>
