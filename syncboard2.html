@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SyncBoard – Rohit &amp; Sharma</title>
+<style>
+:root{--bg:#f3f1ec;--grid:#d9d5cb;--panel:#fffdf8;--ink:#1d2330;--mut:#667085;--line:#d8d3c6;--acc:#2a5bd7;--ok:#13804a;--bad:#c2331f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14171d;--grid:#2a2f3a;--panel:#1c2029;--ink:#e8eaf0;--mut:#98a2b3;--line:#303644;--acc:#7aa2ff;--ok:#4ade80;--bad:#ff8a78}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14171d;--grid:#2a2f3a;--panel:#1c2029;--ink:#e8eaf0;--mut:#98a2b3;--line:#303644;--acc:#7aa2ff;--ok:#4ade80;--bad:#ff8a78}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+#top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:16px}
+#cap{flex:1;min-width:220px;color:var(--acc);font-weight:600}
+button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.active,#demo{background:var(--acc);color:#fff;border-color:var(--acc)}
+#hint{padding:5px 12px;font-size:12.5px;color:var(--mut);background:var(--panel);border-bottom:1px solid var(--line)}
+#grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+@media (max-width:820px){#grid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.pane.act{border-color:var(--pc)}
+.bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line)}
+.pill{padding:3px 11px;border-radius:99px;color:#fff;font-weight:700;background:var(--pc)}
+.sep{flex:1}
+.net.on{color:var(--ok);border-color:var(--ok)}.net.off{color:var(--bad);border-color:var(--bad);font-weight:700}
+.st{padding:4px 10px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}.st b{color:var(--ink)}
+.wrap{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;touch-action:none}
+textarea{position:absolute;margin:0;padding:10px;border:2px solid var(--acc);border-radius:4px;resize:none;font-family:system-ui,sans-serif;color:#1d2330;box-sizing:border-box;outline:none}
+</style></head><body>
+<div id="top"><span class="brand">SyncBoard · Rohit &amp; Sharma</span><span id="cap">Both boards are one shared workspace. Draw on either one.</span>
+<button id="demo">▶ Run automatic demo</button><button id="stress">Add 500 shapes (on Rohit)</button></div>
+<div id="hint">What one person does shows up on the other’s board. Press <b>Offline</b> on both, edit the same note and box, then press <b>Online</b>. Both edits merge, and <b>Undo</b> only reverses that person’s own last change. Double-click a note (or use Edit note) to type.</div>
+<div id="grid"></div>
+<script>
+const $=s=>document.querySelector(s),PAL=['#fde68a','#bfdbfe','#fbcfe8','#bbf7d0','#e9d5ff','#fecaca'];
+const gt=(a,b)=>a.l!==b.l?a.l>b.l:a.c>b.c;
+const R=[];let active=null;
+function makeReplica(cid,name,col,host){
+ host.insertAdjacentHTML('beforeend',`<section class="pane" style="--pc:${col}"><div class="bar"><span class="pill">${name}</span><button class="net on">● Online</button>
+ <button data-a="rect">Rectangle</button><button data-a="ell">Ellipse</button><button data-a="note">Sticky note</button><button data-a="conn">Connect</button><button data-a="edit">Edit note</button><button data-a="col">Colour</button><button data-a="del">Delete</button><span class="sep"></span><button data-a="undo">Undo my last change</button></div><div class="st"></div><div class="wrap"><canvas></canvas><textarea hidden></textarea></div></section>`);
+ const root=host.lastElementChild,q=s=>root.querySelector(s),cv=q('canvas'),ctx=cv.getContext('2d'),ta=q('textarea'),wrap=q('.wrap');
+ const me={cid,name,col,online:true,dirty:1};
+ let lam=100,seq=0,pending=[],buf=null,sel=null,connMode=false,connFrom=null,editing=null,px=30,py=20,z=1,dpr=1,drag=null,renderMs=0;
+ const objs=new Map(),seen=new Set(),known=new Set(),log=[],outbox=[],peers=new Map(),undoStack=[];
+ me.log=log;
+ function apply(op){
+  if(seen.has(op.id))return true;const st={l:op.l,c:op.c};
+  if(op.t==='add'){const d=op.o,o={id:d.id,kind:d.kind,a:d.a,b:d.b,p:{},chars:[],txt:null,lines:null,live:null};
+   for(const k of ['x','y','w','h','color'])o.p[k]={v:d[k],s:st};o.p.dead={v:false,s:st};if(!objs.has(o.id))objs.set(o.id,o)}
+  else{const o=objs.get(op.oid);if(!o)return false;
+   if(op.t==='set'){const r=o.p[op.k];if(!r||gt(st,r.s))o.p[op.k]={v:op.v,s:st};if(op.k==='x'||op.k==='y')o.live=null}
+   else if(op.t==='ins'){let i=0;if(op.after){i=o.chars.findIndex(x=>x.id===op.after);if(i<0)return false;i++}
+    while(i<o.chars.length&&gt(o.chars[i].s,st))i++;o.chars.splice(i,0,{id:op.id,ch:op.ch,s:st,dl:false,ds:null});o.txt=o.lines=null}
+   else if(op.t==='del'){const ch=o.chars.find(x=>x.id===op.cid);if(!ch)return false;if(!ch.ds||gt(st,ch.ds)){ch.dl=op.v;ch.ds=st}o.txt=o.lines=null}}
+  seen.add(op.id);me.dirty=1;return true}
+ function ingest(ops){
+  for(const op of ops){lam=Math.max(lam,op.l);if(!known.has(op.id)){known.add(op.id);log.push(op);if(!apply(op))pending.push(op)}}
+  let prog=true;while(prog&&pending.length){prog=false;pending=pending.filter(op=>apply(op)?(prog=true,false):true)}refreshEdit()}
+ me.ingest=ingest;
+ function send(m){for(const r of R)if(r!==me&&r.online)setTimeout(()=>r.recv(m),40)}
+ me.recv=m=>{if(!me.online)return;
+  if(m.k==='ops')ingest(m.ops);
+  else if(m.k==='cur'){peers.set(m.c,{...m,t:Date.now()});me.dirty=1}
+  else if(m.k==='live'){const o=objs.get(m.oid);if(o){o.live={x:m.x,y:m.y};me.dirty=1}}};
+ function emit(o){const op={id:cid+':'+(++seq),c:cid,l:++lam,...o};known.add(op.id);log.push(op);apply(op);
+  if(!me.online)outbox.push(op);else if(buf)buf.push(op);else send({k:'ops',ops:[op]});return op}
+ function batch(fn){buf=[];fn();const b=buf;buf=null;if(me.online&&b.length)send({k:'ops',ops:b})}
+ (function(){const ops=[];let l=1;const add=o=>ops.push({id:'seed:'+l,c:'seed',l:l++,t:'add',o});
+  add({id:'seedNote',kind:'note',x:90,y:80,w:230,h:140,color:PAL[0]});add({id:'seedBox',kind:'rect',x:370,y:80,w:170,h:140,color:PAL[1]});
+  let after=null;for(const ch of 'Project Meeting\nMeeting at 10 AM'){const id='seed:'+l;ops.push({id,c:'seed',l:l++,t:'ins',oid:'seedNote',after,ch});after=id}ingest(ops)})();
+ const getTxt=o=>o.txt??(o.txt=o.chars.filter(c=>!c.dl).map(c=>c.ch).join(''));
+ function editText(o,nt){
+  const vis=o.chars.filter(c=>!c.dl),old=vis.map(c=>c.ch),nw=[...nt];let p=0,s=0;const m=Math.min(old.length,nw.length);
+  while(p<m&&old[p]===nw[p])p++;while(s<m-p&&old[old.length-1-s]===nw[nw.length-1-s])s++;
+  const inv=[];for(let i=p;i<old.length-s;i++){emit({t:'del',oid:o.id,cid:vis[i].id,v:true});inv.push({t:'del',oid:o.id,cid:vis[i].id,v:false})}
+  let after=p>0?vis[p-1].id:null;
+  for(const ch of nw.slice(p,nw.length-s)){const op=emit({t:'ins',oid:o.id,after,ch});after=op.id;inv.push({t:'del',oid:o.id,cid:op.id,v:true})}
+  if(!inv.length)return;const last=undoStack[undoStack.length-1],now=Date.now();
+  if(last&&last.oid===o.id&&now-last.t<900){last.ops.push(...inv);last.t=now}else undoStack.push({ops:inv,oid:o.id,t:now})}
+ const pos=o=>o.live||{x:o.p.x.v,y:o.p.y.v},pushU=ops=>undoStack.push({ops,t:0});
+ function create(kind,ex={},at){const id=cid+'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),w=kind==='note'?200:kind==='ell'?120:150,h=kind==='note'?130:90;
+  const cx=at?at.x:(cv.clientWidth/2-px)/z+(Math.random()-.5)*120,cy=at?at.y:(cv.clientHeight/2-py)/z+(Math.random()-.5)*100;
+  emit({t:'add',o:{id,kind,x:cx-w/2,y:cy-h/2,w,h,color:kind==='note'?PAL[0]:PAL[Math.random()*6|0],...ex}});return id}
+ function addShape(k){const id=create(k);pushU([{t:'set',oid:id,k:'dead',v:true}]);sel=id;me.dirty=1;return id}
+ function delSel(){const o=objs.get(sel);if(!o)return;closeEdit();emit({t:'set',oid:o.id,k:'dead',v:true});pushU([{t:'set',oid:o.id,k:'dead',v:false}]);sel=null}
+ function recolor(){const o=objs.get(sel);if(!o||o.kind==='conn')return;const i=Math.max(0,PAL.indexOf(o.p.color.v));emit({t:'set',oid:o.id,k:'color',v:PAL[(i+1)%6]});pushU([{t:'set',oid:o.id,k:'color',v:PAL[i]}])}
+ function undo(){const e=undoStack.pop();if(!e)return;for(const t of e.ops)emit({...t});refreshEdit();me.dirty=1}
+ me.undo=undo;
+ me.addNoteWithText=t=>{const id=addShape('note');editText(objs.get(id),t);undoStack.pop();return id};
+ me.mutateText=(id,fn)=>{const o=objs.get(id);editText(o,fn(getTxt(o)))};
+ me.moveBy=(id,dx,dy)=>{const o=objs.get(id),p=pos(o);emit({t:'set',oid:id,k:'x',v:p.x+dx});emit({t:'set',oid:id,k:'y',v:p.y+dy});pushU([{t:'set',oid:id,k:'x',v:p.x},{t:'set',oid:id,k:'y',v:p.y}])};
+ me.stress=()=>{const ids=[];batch(()=>{for(let i=0;i<500;i++)ids.push(create(i%3?'rect':'ell',{w:60,h:40},{x:(i%25)*80+40,y:300+Math.floor(i/25)*60}));
+  for(let i=0;i<100;i++)ids.push(create('conn',{a:ids[(Math.random()*500)|0],b:ids[(Math.random()*500)|0],w:0,h:0},{x:0,y:0}))});
+  pushU(ids.map(id=>({t:'set',oid:id,k:'dead',v:true}))); me.dirty=1};
+ me.setOnline=v=>{me.online=v;if(v){for(const r of R)if(r!==me&&r.online){r.ingest(log.slice());ingest(r.log.slice())}outbox.length=0}ui()};
+ function setConn(v){connMode=v;connFrom=null;q('[data-a=conn]').classList.toggle('active',v);me.dirty=1}
+ function wrapLines(o,w){if(o.lines)return o.lines;const out=[];for(const para of getTxt(o).split('\n')){let cur='';for(const word of para.split(' ')){const t=cur?cur+' '+word:word;if(ctx.measureText(t).width>w-20&&cur){out.push(cur);cur=word}else cur=t}out.push(cur)}return o.lines=out}
+ me.fit=()=>{const r=wrap.getBoundingClientRect();dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;cv.style.width=r.width+'px';cv.style.height=r.height+'px';me.dirty=1};
+ me.draw=()=>{const t0=performance.now();me.dirty=0;const W=cv.clientWidth,H=cv.clientHeight,css=getComputedStyle(document.documentElement),g=n=>css.getPropertyValue(n);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=g('--bg');ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(px,py);ctx.scale(z,z);
+  const x0=-px/z,y0=-py/z,x1=x0+W/z,y1=y0+H/z;
+  if(z>.4){ctx.fillStyle=g('--grid');for(let x=Math.floor(x0/40)*40;x<x1;x+=40)for(let y=Math.floor(y0/40)*40;y<y1;y+=40)ctx.fillRect(x-1,y-1,2,2)}
+  ctx.lineWidth=2;ctx.strokeStyle=g('--mut');ctx.beginPath();
+  for(const o of objs.values()){if(o.kind!=='conn'||o.p.dead.v)continue;const a=objs.get(o.a),b=objs.get(o.b);if(!a||!b||a.p.dead.v||b.p.dead.v)continue;
+   const pa=pos(a),pb=pos(b);ctx.moveTo(pa.x+a.p.w.v/2,pa.y+a.p.h.v/2);ctx.lineTo(pb.x+b.p.w.v/2,pb.y+b.p.h.v/2)}ctx.stroke();
+  ctx.font='14px system-ui,sans-serif';ctx.textBaseline='top';
+  for(const o of objs.values()){if(o.kind==='conn'||o.p.dead.v)continue;const p=pos(o),w=o.p.w.v,h=o.p.h.v;if(p.x>x1||p.y>y1||p.x+w<x0||p.y+h<y0)continue;
+   ctx.fillStyle=o.p.color.v;ctx.beginPath();if(o.kind==='ell')ctx.ellipse(p.x+w/2,p.y+h/2,w/2,h/2,0,0,7);else ctx.roundRect(p.x,p.y,w,h,o.kind==='note'?4:10);
+   ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='rgba(0,0,0,.28)';ctx.stroke();
+   if(o.kind==='note'&&z>.35&&o.id!==editing){const L=wrapLines(o,w);ctx.fillStyle='#1d2330';
+    if(!getTxt(o)){ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillText('Empty note',p.x+10,p.y+10)}else for(let i=0;i<L.length&&i*18+28<h;i++)ctx.fillText(L[i],p.x+10,p.y+10+i*18)}
+   if(o.id===sel||o.id===connFrom){ctx.lineWidth=3;ctx.strokeStyle=g('--acc');ctx.stroke()}}
+  ctx.restore();const now=Date.now();
+  for(const p of peers.values()){if(p.c===cid||now-p.t>6000)continue;const sx=px+p.x*z,sy=py+p.y*z;ctx.fillStyle=p.col;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+4,sy+16);ctx.lineTo(sx+12,sy+10);ctx.fill();ctx.font='bold 12px system-ui';ctx.fillText(p.n,sx+14,sy+14)}
+  renderMs=performance.now()-t0};
+ const toW=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-px)/z,y:(e.clientY-r.top-py)/z}};
+ function hit(w){const a=[...objs.values()];for(let i=a.length-1;i>=0;i--){const o=a[i];if(o.kind==='conn'||o.p.dead.v)continue;const p=pos(o);if(w.x>=p.x&&w.x<=p.x+o.p.w.v&&w.y>=p.y&&w.y<=p.y+o.p.h.v)return o}return null}
+ let lc=0;
+ cv.onpointerdown=e=>{active=me;closeEdit();cv.setPointerCapture(e.pointerId);const w=toW(e),o=hit(w);
+  if(connMode&&o){if(!connFrom)connFrom=o.id;else if(connFrom!==o.id){const id=create('conn',{a:connFrom,b:o.id,w:0,h:0},{x:0,y:0});pushU([{t:'set',oid:id,k:'dead',v:true}]);setConn(false)}sel=o.id;me.dirty=1;return}
+  if(o){sel=o.id;const p=pos(o);drag={o,dx:w.x-p.x,dy:w.y-p.y,sx:p.x,sy:p.y,moved:false}}else{sel=null;drag={pan:1,sx:e.clientX,sy:e.clientY,px,py}}me.dirty=1};
+ cv.onpointermove=e=>{const w=toW(e),t=Date.now();if(me.online&&t-lc>40){lc=t;send({k:'cur',c:cid,n:name,col,x:w.x,y:w.y})}if(!drag)return;
+  if(drag.pan){px=drag.px+e.clientX-drag.sx;py=drag.py+e.clientY-drag.sy}
+  else{drag.moved=true;drag.o.live={x:w.x-drag.dx,y:w.y-drag.dy};if(me.online)send({k:'live',oid:drag.o.id,x:drag.o.live.x,y:drag.o.live.y})}me.dirty=1};
+ cv.onpointerup=()=>{if(drag&&drag.o&&drag.moved){const o=drag.o,p=o.live;o.live=null;emit({t:'set',oid:o.id,k:'x',v:p.x});emit({t:'set',oid:o.id,k:'y',v:p.y});
+   pushU([{t:'set',oid:o.id,k:'x',v:drag.sx},{t:'set',oid:o.id,k:'y',v:drag.sy}])}drag=null;me.dirty=1};
+ cv.onwheel=e=>{e.preventDefault();closeEdit();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,nz=Math.min(3,Math.max(.1,z*Math.exp(-e.deltaY*.0015)));px=mx-(mx-px)*nz/z;py=my-(my-py)*nz/z;z=nz;me.dirty=1};
+ cv.ondblclick=e=>{const o=hit(toW(e));if(o&&o.kind==='note')openEdit(o)};
+ function openEdit(o){editing=o.id;const p=pos(o);ta.hidden=false;Object.assign(ta.style,{left:px+p.x*z+'px',top:py+p.y*z+'px',width:o.p.w.v*z+'px',height:o.p.h.v*z+'px',fontSize:14*z+'px',lineHeight:18*z+'px',background:o.p.color.v});ta.value=getTxt(o);ta.focus();me.dirty=1}
+ function closeEdit(){editing=null;ta.hidden=true;me.dirty=1}
+ function refreshEdit(){if(!editing)return;const o=objs.get(editing);if(!o)return;const t=getTxt(o);if(ta.value!==t){const s=Math.min(ta.selectionStart,t.length);ta.value=t;ta.setSelectionRange(s,s)}}
+ ta.oninput=()=>{const o=objs.get(editing);if(o)editText(o,ta.value)};
+ me.del=()=>{if(!editing)delSel()};
+ root.addEventListener('pointerenter',()=>active=me);
+ root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{active=me;const a=b.dataset.a;
+  if(a==='rect'||a==='ell'||a==='note')addShape(a);else if(a==='conn')setConn(!connMode);else if(a==='col')recolor();else if(a==='del')delSel();else if(a==='undo')undo();
+  else if(a==='edit'){const o=objs.get(sel);if(o&&o.kind==='note')openEdit(o)}});
+ const net=q('.net');net.onclick=()=>me.setOnline(!me.online);
+ function ui(){net.className='net '+(me.online?'on':'off');net.textContent=me.online?'● Online':'● Offline – press to reconnect';
+  let alive=0;for(const o of objs.values())if(!o.p.dead.v)alive++;
+  q('.st').innerHTML=`<b>${alive}</b> objects · <b>${log.length}</b> ops · `+(me.online?'synced':`<b style="color:var(--bad)">offline: ${outbox.length} change${outbox.length===1?'':'s'} saved on this device</b>`)+` · redraw <b>${renderMs.toFixed(1)} ms</b> · undo steps <b>${undoStack.length}</b>`}
+ me.ui=ui;R.push(me);return me}
+const grid=$('#grid');
+const A=makeReplica('rohit','Rohit','#2a5bd7',grid),B=makeReplica('sharma','Sharma','#c2410c',grid);
+active=A;
+addEventListener('resize',()=>R.forEach(r=>r.fit()));
+addEventListener('keydown',e=>{const r=active||A;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();r.undo();return}
+ if((e.key==='Delete'||e.key==='Backspace')&&document.activeElement.tagName!=='TEXTAREA')r.del()});
+(function loop(){for(const r of R){if(r.dirty)r.draw()}document.querySelectorAll('.pane').forEach((p,i)=>p.classList.toggle('act',R[i]===active));requestAnimationFrame(loop)})();
+setInterval(()=>R.forEach(r=>r.ui()),400);R.forEach(r=>r.fit());R.forEach(r=>r.ui());
+$('#stress').onclick=()=>A.stress();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),cap=t=>$('#cap').textContent=t;let running=false;
+$('#demo').onclick=async()=>{if(running)return;running=true;$('#demo').disabled=true;
+ if(!A.online)A.setOnline(true);if(!B.online)B.setOnline(true);await sleep(400);
+ cap('1. Rohit adds a new sticky note. Sharma sees it appear live.');A.addNoteWithText('Design review\nFriday 4 PM');await sleep(2600);
+ cap('2. Both lose Wi-Fi. They keep working on the same note and the same box.');A.setOnline(false);B.setOnline(false);await sleep(2200);
+ cap('3. Rohit (offline) changes 10 AM to 11 AM and moves the box.');A.mutateText('seedNote',t=>t.replace('10 AM','11 AM'));A.moveBy('seedBox',60,30);await sleep(2600);
+ cap('4. Sharma (offline) adds “Conference Room” to the same note and moves the box too.');B.mutateText('seedNote',t=>t+'\nConference Room');B.moveBy('seedBox',-30,70);await sleep(2800);
+ cap('5. Five minutes later both reconnect. Nothing was lost; the note holds both edits.');A.setOnline(true);B.setOnline(true);await sleep(3600);
+ cap('6. Rohit presses Undo: only Rohit’s last change (his box move) is reversed.');A.undo();await sleep(3000);
+ cap('7. Rohit presses Undo again: his “11 AM” goes back, Sharma’s Conference Room stays.');A.undo();await sleep(3200);
+ cap('Done. Try it yourself: draw, edit, go Offline, reconnect, Undo.');running=false;$('#demo').disabled=false};
+</script></body></html>
